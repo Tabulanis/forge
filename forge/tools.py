@@ -778,7 +778,8 @@ def _physics_sim(scenario: str, params: dict | None = None) -> str:
 
 
 
-_LORA_FAMILY_OF_PRESET = {"reference": "klein", "real": "qwen", "edit": "qwen", "masterpiece": "qwen"}
+_LORA_FAMILY_OF_PRESET = {"reference": "klein", "real": "qwen", "edit": "qwen", "masterpiece": "qwen", "technicolor": "qwen",
+                          "sketch": "zimage", "painting": "zimage", "chroma": "chroma"}
 
 
 def _detail_ctx(detail: str):
@@ -887,7 +888,7 @@ def _generate_image(ws_root: str, prompt: str, filename: str = "",
         w, h = imagegen.fit_size(width, height, aspect, size, like=(refs[0] if refs else None))
         fam = _LORA_FAMILY_OF_PRESET.get(preset or "")
         if loras and not fam:
-            return f"Error: preset {preset or 'sketch'} takes no LoRAs — use reference (klein) or real/edit/masterpiece (qwen)"
+            return f"Error: preset {preset or 'sketch'} takes no LoRAs — use reference (klein), real/edit/masterpiece/technicolor (qwen), sketch/painting (zimage) or chroma"
         with _lora_ctx(loras, fam or "klein"):
             path = imagegen.render(prompt, str(out), preset=preset, references=refs,
                                    seed=seed, steps=steps, base=base, width=w, height=h,
@@ -1599,6 +1600,27 @@ def build_tools(ws: Workspace, fenced: bool = False, session_id: str = "", provi
             return f"(no matches — {_mode} search, {_files} file(s) read)"
         return "\n".join(hits) + "\n" + _footer
 
+    def write_it_down(entry: str) -> str:
+        """Append one dated line to the workspace's RECORD.md — the record that is
+        NEVER folded, trimmed or summarised away.
+
+        Built 2026-11-27 for his Thoughts space: the thing every therapist failed
+        at was remembering, so here every fact he tells her is written the moment
+        he says it, with the date, to a file that only grows. The whole record
+        (head and tail if it ever gets huge) is read into her prompt every turn,
+        so the next session starts where the last one stopped. Pinned to one
+        file, no permission prompt — asking would break the flow of a talk."""
+        entry = " ".join((entry or "").split())
+        if not entry:
+            return "Error: empty entry."
+        rec = ws.root / "RECORD.md"
+        if not rec.exists():
+            rec.write_text("# Record\n\nEverything written down, dated, never folded away.\n\n", encoding="utf-8")
+        with open(rec, "a", encoding="utf-8") as fh:
+            fh.write(f"- {time.strftime('%Y-%m-%d %H:%M')} — {entry}\n")
+        ws.mark_read(rec)
+        return f"Written down: {entry[:100]}"
+
     def save_note(note: str) -> str:
         """Record one lesson in the project notebook.
 
@@ -1978,6 +2000,22 @@ def build_tools(ws: Workspace, fenced: bool = False, session_id: str = "", provi
                 "required": ["note"],
             },
             run=guard(save_note),
+        ),
+        Tool(
+            name="write_it_down",
+            description="Append one dated line to RECORD.md in this workspace: the permanent, "
+                        "never-summarised record of what the user has told you about their "
+                        "life — a person, an event, a feeling, a pattern, something that "
+                        "helped or hurt, a thing to come back to. Write it the moment they "
+                        "say it, in their words where you can. The record is read into "
+                        "your prompt every turn, so this is how you remember across sessions.",
+            parameters={
+                "type": "object",
+                "properties": {"entry": {"type": "string",
+                                         "description": "One fact or moment, one or two sentences"}},
+                "required": ["entry"],
+            },
+            run=guard(write_it_down),
         ),
         Tool(
             name="save_finding",
@@ -3439,7 +3477,7 @@ def build_tools(ws: Workspace, fenced: bool = False, session_id: str = "", provi
         ),
         Tool(
             name="generate_image",
-            description='Make a picture on the render box and save it in the workspace. Presets: reference (THE WORKHORSE: photographic, ~7 s, pass 1-3 pictures in references to keep a face/place/clothes or continue a picture), sketch (rough, 15 s), schnell (fast photographic people), real (slow Qwen flagship ~5 min, only when the best still is asked for), masterpiece (text/signs/layouts, ~5 min), edit (slow Qwen edit, ~5 min). For a specific pose: extract_pose, then reference with [skeleton, character]. Then look_at_image the result.',
+            description='Make a picture on the render box and save it in the workspace. Presets: reference (THE WORKHORSE: photographic, ~7 s, pass 1-3 pictures in references to keep a face/place/clothes or continue a picture), sketch (rough, 15 s), schnell (fast photographic people), real (slow Qwen flagship ~5 min, only when the best still is asked for), masterpiece (text/signs/layouts, ~5 min), edit (slow Qwen edit, ~5 min). LOOKS, when a picture should not look like a stock photo: painting (flat painted illustration with brushwork, ~40 s), chroma (takes its style from your wording, e.g. "a 1960s pulp western paperback cover, gouache", ~2-3 min), technicolor (old Technicolor film still, ~5 min). For a specific pose: extract_pose, then reference with [skeleton, character]. Then look_at_image the result.',
             parameters={
                 "type": "object",
                 "properties": {
@@ -3448,7 +3486,7 @@ def build_tools(ws: Workspace, fenced: bool = False, session_id: str = "", provi
                     "filename": {"type": "string",
                                  "description": "Optional output name; defaults to a slug"},
                     "preset": {"type": "string",
-                               "description": "reference | sketch | schnell | masterpiece | real | edit (default sketch; reference for anything with a character)"},
+                               "description": "reference | sketch | schnell | masterpiece | real | edit | painting | chroma | technicolor (default sketch; reference for anything with a character)"},
                     "control_image": {"type": "string",
                                       "description": "Optional picture to follow (pose/depth/edges); experimental"},
                     "control_type": {"type": "string", "enum": ["pose", "depth", "edges"],

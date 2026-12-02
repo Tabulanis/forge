@@ -98,6 +98,35 @@ PRESETS = {
         "shift": 3.1, "latent": "EmptySD3LatentImage", "references": False,
         "size": 1328,
     },
+    # --- Looks (2026-11-23, his go: "put all the options"). Private house use; not for the public build. ---
+    # Chroma1-HD: schnell's family retrained on art + niche styles — far less stock-photo, takes style from
+    # the wording alone ("a 1960s pulp western paperback cover, gouache"). Its maker's recipe: 26 steps,
+    # cfg 3.8, euler/beta, shift 1. Reuses schnell's T5 and VAE. ~90-190 s.
+    "chroma": {
+        "unet": "Chroma1-HD.safetensors", "clip": "t5-v1_1-xxl-encoder-Q8_0.gguf", "clip_loader": "CLIPLoaderGGUF",
+        "clip_type": "chroma", "vae": "flux1-ae.safetensors",
+        "steps": 26, "cfg": 3.8, "sampler": "euler", "scheduler": "beta",
+        "shift": 1.0, "latent": "EmptySD3LatentImage", "references": False,
+    },
+    # Z-Image Turbo + renderartist's Classic Painting LoRA: flat painted shapes, brushwork. ~40 s.
+    "painting": {
+        "unet": "z_image_turbo_bf16.safetensors", "clip": "qwen3-4b-Q8_0.gguf", "clip_loader": "CLIPLoaderGGUF",
+        "clip_type": "lumina2", "vae": "z_image_ae.safetensors",
+        "lora": "Classic_Painting_Z_Image_Turbo_v1_renderartist_1750.safetensors",
+        "prefix": "classic oil painting, visible brushstrokes, ",
+        "steps": 8, "cfg": 1.0, "sampler": "res_multistep", "scheduler": "simple",
+        "shift": 3.0, "latent": "EmptySD3LatentImage", "references": False,
+    },
+    # Qwen-Image + renderartist's Technically Color LoRA: old Technicolor film still. ~4.5 min.
+    "technicolor": {
+        "unet": "qwen_image_fp8_e4m3fn.safetensors", "clip": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+        "clip_type": "qwen_image", "vae": "qwen_image_vae.safetensors",
+        "loras": [("Qwen-Image-Lightning-8steps-V1.0.safetensors", 1.0), ("Technically_Color_Qwen_v1_renderartist.safetensors", 1.0)],
+        "prefix": "t3chnic4lly, classic technicolor film still, ",
+        "steps": 8, "cfg": 1.0, "sampler": "euler", "scheduler": "simple",
+        "shift": 3.1, "latent": "EmptySD3LatentImage", "references": False,
+        "size": 1328,
+    },
 }
 
 
@@ -372,7 +401,7 @@ def render(prompt: str, out_path: str, preset: str = "sketch", references: list[
         if control_type not in CONTROL:
             raise ValueError(f"control_type must be one of {sorted(CONTROL)}")
         control = {"image": _upload(base, Path(control_image).expanduser()), "type": control_type, "strength": control_strength}
-    wf = _workflow(p, prompt, seed, width, height, steps, names, control)
+    wf = _workflow(p, p.get("prefix", "") + prompt, seed, width, height, steps, names, control)   # a look's trigger words
     from . import renderbox
     cid = renderbox.new_client_id()
     pid = _post(base, "/prompt", {"prompt": wf, "client_id": cid}, 30)["prompt_id"]

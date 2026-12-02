@@ -48,7 +48,13 @@ FAMILIES = {
                "use": "stills (the reference preset, FLUX.2 klein 4B)",
                "default_strength": 0.8},
     "qwen":   {"base_models": ("Qwen Image", "Qwen-Image"),
-               "use": "the slow Qwen stills (real / edit / masterpiece)",
+               "use": "the slow Qwen stills (real / edit / masterpiece / technicolor)",
+               "default_strength": 0.8},
+    "zimage": {"base_models": ("ZImageTurbo", "Z Image Turbo", "Z-Image-Turbo"),
+               "use": "the fast stills (sketch / painting, Z-Image Turbo)",
+               "default_strength": 0.8},
+    "chroma": {"base_models": ("Chroma",),
+               "use": "the chroma preset (Chroma1-HD)",
                "default_strength": 0.8},
 }
 

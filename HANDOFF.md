@@ -4,6 +4,31 @@ Read this first if you're an agent picking up work in `~/forge`.
 Claim the folder in `~/aidojo/AGENT-LOG.md` before editing; release the
 claim and log what you did when you stop.
 
+## 2026-11-27 — Thoughts space (therapy mode), his ask
+
+He wanted a separate place to talk through his own thoughts where Merge REMEMBERS
+("the biggest issue I have had with therapists is they don't remember or write
+down the info"). Built, dashboard restarted 06:06, mode loads, tool registered:
+
+- `forge/tools.py`: tool `write_it_down(entry)` appends a dated line to
+  `<workspace>/RECORD.md`. Never folded (unlike the notebook). No permission prompt.
+- `forge/agent.py`: `_record_block()` puts RECORD.md into the system prompt every
+  turn, after the notebook (head+tail kept past NOTES_LIMIT_CHARS).
+- `forge/modes.py`: mode `therapy` (thinking on, reviewer off, small belt,
+  nudge = write it down as he says it, one question at a time). `write_it_down`
+  added to `_WRITING` and `_WRITES_DISK` so off-the-record blocks it.
+- `forge/web/chat.html`: option 🫂 Therapy; `?workspace=` pins the tab to a
+  workspace with its own remembered session key (`forge-session:<ws>`), `?mode=`
+  locks the style select.
+- `~/thoughts/` (his, outside the repo): FORGE-NOTES.md (how to be there),
+  RECORD.md (the memory), `open.sh` (reads the token from ~/.forge/config.yaml at
+  click time and opens Brave --app on chat?workspace=~/thoughts&mode=therapy).
+- Command Center: group "Thoughts", launcher row running `~/thoughts/open.sh`
+  (needs a Command Center relaunch to appear).
+
+Not yet watched: a real turn in that mode. Next: he clicks the row, says hello,
+and we check RECORD.md gets a line. selftest: see AGENT-LOG for the result.
+
 ## READ THIS FIRST — where things stand, 2026-09-10 (evening)
 
 **The reviewer was sampling every verdict, and had been all along.**

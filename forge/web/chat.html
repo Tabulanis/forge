@@ -289,6 +289,7 @@
     <option value="precise">🎯 Precise</option>
     <option value="deep">🧠 Deep</option>
     <option value="teach">🎓 Teach</option>
+    <option value="therapy">🫂 Therapy</option>
   </select>
   <select id="privacy" title="Privacy: saved / off the record / knowledge only">
     <option value="normal">🗒️ Normal</option>
@@ -332,8 +333,13 @@
 <script>
 const $ = id => document.getElementById(id);
 const log = $('log');
+// ?workspace=<folder> pins this tab to one workspace with its OWN remembered session, apart from the
+// everyday chat (2026-11-27, his Thoughts space). ?mode=<style> locks the style for the tab.
+const WS_PARAM = new URLSearchParams(location.search).get('workspace') || '';
+const MODE_PARAM = new URLSearchParams(location.search).get('mode') || '';
+const SKEY = WS_PARAM ? 'forge-session:' + WS_PARAM : 'forge-session';
 let SESSION = new URLSearchParams(location.search).get('session')
-              || localStorage.getItem('forge-session') || null;   // ?session= opens one chat by link
+              || localStorage.getItem(SKEY) || null;   // ?session= opens one chat by link
 // The build this page was served as. After a dash restart with new code an open tab keeps running
 // the old JS — checked on every reconnect below, and the page reloads itself when it has gone stale.
 const BUILD = '__BUILD_ID__';
@@ -352,7 +358,7 @@ if (new URLSearchParams(location.search).get('token')) {
   localStorage.setItem('forge-token', TOKEN);
   history.replaceState({}, '', location.pathname);   // keep it out of the URL bar
 }
-let WORKSPACE = localStorage.getItem('forge-workspace') || '';
+let WORKSPACE = WS_PARAM || localStorage.getItem('forge-workspace') || '';
 let es = null, working = false, cursor = 0;
 let arActive = false, vrActive = false;   // set by the WebXR handlers below
 
@@ -370,8 +376,9 @@ function detectEnv() {
 }
 
 // Operating style, remembered across visits and sent with each message.
-$('mode').value = localStorage.getItem('forge-mode') || 'auto';
-$('mode').onchange = () => localStorage.setItem('forge-mode', $('mode').value);
+$('mode').value = MODE_PARAM || localStorage.getItem('forge-mode') || 'auto';
+$('mode').onchange = () => { if (!MODE_PARAM) localStorage.setItem('forge-mode', $('mode').value); };
+if (MODE_PARAM) $('mode').disabled = true;      // a pinned tab stays in its style
 
 // ---- privacy: a separate dial from the speed style ------------------
 // normal = saved & full access; offrec = read anything but change nothing on
@@ -886,7 +893,7 @@ async function dispatch(text) {
     }).finally(() => clearTimeout(timer));
     if (r.session !== SESSION) {
       SESSION = r.session;
-      localStorage.setItem('forge-session', SESSION);
+      localStorage.setItem(SKEY, SESSION);
       connect();
     } else if (!es || es.readyState === 2) {
       connect();               // stream died at some point — reattach
@@ -926,7 +933,7 @@ function openSession(s) {
   closeSidebar();
   if (s.id === SESSION) return;
   SESSION = s.id;
-  localStorage.setItem('forge-session', SESSION);
+  localStorage.setItem(SKEY, SESSION);
   WORKSPACE = s.workspace;
   localStorage.setItem('forge-workspace', WORKSPACE);
   $('mWs').textContent = WORKSPACE;
@@ -1115,7 +1122,7 @@ $('camInput').onchange = async () => {
     if (d.path) {
       if (d.session && d.session !== SESSION) {   // a photo can start a fresh chat
         SESSION = d.session;
-        localStorage.setItem('forge-session', SESSION);
+        localStorage.setItem(SKEY, SESSION);
         connect();
       }
       const caption = $('box').value.trim();
@@ -1148,7 +1155,7 @@ $('soundInput').onchange = async () => {
     if (d.path) {
       if (d.session && d.session !== SESSION) {   // a sound can start a fresh chat
         SESSION = d.session;
-        localStorage.setItem('forge-session', SESSION);
+        localStorage.setItem(SKEY, SESSION);
         connect();
       }
       const caption = $('box').value.trim();

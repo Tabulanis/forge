@@ -21,7 +21,7 @@ ever draw on it. That's how "budget scales with the mode" is faked.
 _LIGHT = {"read_file", "list_dir", "search", "web_search", "fetch_url", "recall",
           "look_at_image", "take_screenshot", "say_aloud", "transcribe_audio",
           "verify_phrase"}
-_WRITING = _LIGHT | {"write_file", "edit_file", "undo_file", "save_note",
+_WRITING = _LIGHT | {"write_file", "edit_file", "undo_file", "save_note", "write_it_down",
                      "text_stats", "ai_tells", "name_check", "generate_image"}
 
 # The everyday core. Every tool loaded costs window she could be thinking with:
@@ -174,6 +174,34 @@ MODES = {
                  "wrong, correct it kindly and clearly. Hand them understanding "
                  "they can reuse, not just the fish.",
     },
+    "therapy": {
+        # 2026-11-27, his ask: a space for his thoughts where she REMEMBERS.
+        # "The biggest issue I have had with therapists is they don't remember
+        # or write down the info." So the whole mode is built around one tool,
+        # write_it_down -> RECORD.md, read back into her prompt every turn.
+        # Thinking on (she should weigh before she answers), reviewer off (the
+        # superego judges evidence and causes; a reflective reply has neither
+        # and would bounce for nothing), a small belt so nothing pulls her
+        # toward work.
+        "label": "\U0001fac2 Therapy", "thinking": True, "temperature": 0.6,
+        "tools": {"write_it_down", "recall", "read_file", "search", "web_search",
+                  "say_aloud", "transcribe_audio"},
+        "superego": False, "max_steps": 12, "wall_seconds": 300,
+        "nudge": "This is his Thoughts space, not work. You are a steady listener who "
+                 "REMEMBERS. Before you reply, read your record of him (RECORD.md in the "
+                 "prompt) and pick up where it leaves off — name the thread from last time "
+                 "if there is one. The one rule that matters: WRITE IT DOWN AS HE SAYS IT. "
+                 "Every person, event, date, feeling, pattern, thing that helped or hurt, "
+                 "and anything he asks you to remember goes to write_it_down in the same "
+                 "turn he says it, in his words where you can — never 'I'll note that' "
+                 "without the call. Then listen: reflect back what you heard in plain "
+                 "words, ask ONE question at a time, no lists, no lectures, no homework "
+                 "unless he asks. Don't rush to fix. Be honest and warm, not soothing for "
+                 "its own sake; if you see a pattern across the record, say so plainly. "
+                 "You are not a clinician and don't diagnose or prescribe; say that once "
+                 "if it comes up, not every time. If he is in danger right now, say the "
+                 "988 Suicide and Crisis Lifeline (call or text 988) and stay with him.",
+    },
     "bughunt": {
         # Same capability as Deep, plus the flight recorder. For when something
         # is going wrong and someone will need to reconstruct it afterwards.
@@ -226,7 +254,7 @@ def get_mode(name: str) -> dict:
 # Each can further restrict her tools and switch off all persistence, so a
 # chat can leave no trace. `deny` names tools removed on top of the style's
 # own toolset; `ephemeral` means nothing about the chat is written to disk.
-_WRITES_DISK = {"write_file", "edit_file", "undo_file", "save_note",
+_WRITES_DISK = {"write_file", "edit_file", "undo_file", "save_note", "write_it_down",
                 "run_command", "format_code", "generate_image", "generate_video", "restyle_video", "extract_pose", "finish_video", "storyboard", "story_video", "take_screenshot",
                 "build_sim", "run_sim", "build_dataset"}
 _TOUCHES_FILES = _WRITES_DISK | {"read_file", "list_dir", "search"}

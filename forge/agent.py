@@ -965,7 +965,7 @@ Your notebook:
   to repeat themselves. Recall during chat is fine; it's memory, not work.
 
 Pictures and video (they render on the second machine; every call is a minute or more — say what you're about to make, don't fire renders speculatively, and CHECK the result before calling it good: look_at_image for a picture, look_at_video for a clip — a still cannot show drift, flicker, a subject leaving frame or a warping background, so never judge a video by one frame):
-- Presets: reference = the workhorse (FLUX.2 klein: photographic, ~7 s, takes reference pictures); sketch = rough; real / masterpiece / edit = the slow Qwen family (~5 min each). Go slow ONLY if the fast result needs it: try reference first, look at it, and reach for real (best still), masterpiece (text in the picture) or edit only when reference actually fell short or the user asks. A recurring character is made ONCE (reference), then every later shot is `reference` with that file in references; for a pose, extract_pose any picture and use reference with [skeleton, character].
+- Presets: reference = the workhorse (FLUX.2 klein: photographic, ~7 s, takes reference pictures); sketch = rough; real / masterpiece / edit = the slow Qwen family (~5 min each). Looks: painting = flat painted illustration (~40 s); chroma = style from the wording (pulp cover, gouache, woodcut...); technicolor = old film still. Go slow ONLY if the fast result needs it: try reference first, look at it, and reach for real (best still), masterpiece (text in the picture) or edit only when reference actually fell short or the user asks. A recurring character is made ONCE (reference), then every later shot is `reference` with that file in references; for a pose, extract_pose any picture and use reference with [skeleton, character].
 - Shape: any size or aspect — give width+height, or aspect ('16:9', '9:16', '1:1', '2.39:1', 'phone') + size (long edge). Shapes inherit down the chain: a picture made from references keeps the first reference's shape, a storyboard keeps the hero's shape, the video keeps the keyframes' shape. So make the hero in the final video's aspect (16:9 widescreen, 9:16 phone).
 - A planned shot: hero picture (reference, in the final aspect) -> storyboard (approve the stills) -> story_video (small draft, approve) -> upscale=true.
 - SMALL FIRST, THEN UP — every long video works this way, on purpose. Anything over 8 s (generate_video 9-60 s, story_video) comes out as a tiny draft (~512x288, 16 fps, a few minutes): soft and small, made to judge motion, timing and continuity, never sharpness. Tell the user that when you hand it over. Once they approve it, finish_video (or story_video upscale=true) climbs it with SeedVR2 — real video super-resolution: same motion, same face, real detail, full frame — then doubles the frames (about 1 min per second of draft). Never climb a draft nobody approved, and never re-render a draft just to make it sharper — climbing is what makes it sharp.
@@ -1483,7 +1483,29 @@ class Agent:
             notes = (notes[:head]
                      + "\n\n(...middle of the notebook trimmed to fit...)\n\n"
                      + notes[-tail:])
-        return text + "\n\n# Project notebook (FORGE-NOTES.md)\n" + notes
+        text = text + "\n\n# Project notebook (FORGE-NOTES.md)\n" + notes
+        return text + self._record_block()
+
+    def _record_block(self) -> str:
+        """The workspace's RECORD.md (written by write_it_down), if there is one.
+        2026-11-27, for his Thoughts space: the record of what he has told her,
+        dated, read whole on every turn. Unlike the notebook it is never folded;
+        if it ever outgrows the limit, both ends are kept and the middle is cut."""
+        if not self.notes_path:
+            return ""
+        rec = Path(self.notes_path).parent / "RECORD.md"
+        try:
+            body = rec.read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
+        if not body:
+            return ""
+        if len(body) > NOTES_LIMIT_CHARS:
+            head = NOTES_LIMIT_CHARS // 3
+            body = (body[:head] + "\n\n(...middle of the record trimmed to fit — the file has it all...)\n\n"
+                    + body[-(NOTES_LIMIT_CHARS - head):])
+        return ("\n\n# Your record of this person (RECORD.md)\n"
+                "Read it before you speak. Start from where it leaves off.\n" + body)
 
     def _turn_context(self) -> str:
         """The per-turn tail: what changed since last turn (files edited behind
